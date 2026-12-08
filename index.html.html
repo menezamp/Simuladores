@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de ar condicionado</title>
+<style>
+:root{--bg:#eef0f3;--card:#fff;--fg:#1a1f26;--mut:#5f6b78;--line:#d9dee4;--red:#e5484d;--org:#f08c00;--blu:#228be6;--cya:#74c0fc;--ok:#2f9e44;--warn:#e67700;--bad:#e5484d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1216;--card:#182028;--fg:#e8ebef;--mut:#9aa6b2;--line:#2a343f;--ok:#51cf66;--warn:#ffa94d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1216;--card:#182028;--fg:#e8ebef;--mut:#9aa6b2;--line:#2a343f;--ok:#51cf66;--warn:#ffa94d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);padding:10px 14px 8px;border-bottom:1px solid var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:17px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;color:#fff;background:var(--ok)}
+.chip.warn{background:var(--warn)}.chip.bad{background:var(--bad)}.chip.off{background:var(--mut)}
+.mini{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--mut);margin-top:4px}
+.mini b{color:var(--fg);font-variant-numeric:tabular-nums}
+main{max-width:560px;margin:0 auto;padding:12px 12px 24px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+svg{display:block;width:100%;height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.pipe{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.base{opacity:.3}
+.flow{stroke-dasharray:7 9;animation:fl 1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-16}}
+.fan{transform-box:fill-box;transform-origin:center}
+.fan.on{animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.run{animation:vb .18s linear infinite}
+@keyframes vb{50%{transform:translate(.8px,.5px)}}
+.t{font-size:9px;fill:var(--mut)}
+.gs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gs div{text-align:center;font-size:12px;color:var(--mut)}
+.gs b{display:block;font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums}
+.needle{transition:transform .8s cubic-bezier(.3,.7,.3,1);transform-origin:60px 62px}
+.rd{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}
+.rd div{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--mut)}
+.rd div.warn{border-left-color:var(--warn)}.rd div.bad{border-left-color:var(--bad)}
+.rd b{display:block;font-size:16px;color:var(--fg)}
+#dx p{margin:0 0 8px;font-size:14px}
+#dx p.w{color:var(--warn);font-weight:600}
+.tg,.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tg{grid-template-columns:1fr}
+button{font:inherit;font-size:14px;text-align:left;padding:10px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);min-height:44px}
+button:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.tg button{display:flex;justify-content:space-between;align-items:center}
+.tg button[aria-pressed="true"]{border-color:var(--ok)}
+.tg button span{font-size:12px;font-weight:700;color:var(--mut)}
+.tg button[aria-pressed="true"] span{color:var(--ok)}
+.fg button[aria-pressed="true"]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+#clr{margin-top:10px;width:100%;text-align:center;font-weight:600}
+.note{font-size:12px;color:var(--mut);margin:0}
+.sl{margin-bottom:14px}.sl label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}.sl input{width:100%;accent-color:var(--blu);min-height:32px}
+.cabx{margin:6px 0 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<div class="hd"><h1>Simulador de ar condicionado</h1><span id="st" class="chip">Normal</span></div>
+<div class="mini"><span>Baixa <b id="mlo"></b></span><span>Alta <b id="mhi"></b></span><span>Cap. <b id='mcap'></b></span><span>Cabine <b id='mcab'></b></span></div>
+</header>
+<main>
+<section class="card">
+<svg viewBox="0 0 360 330" role="img" aria-label="Circuito de refrigeração">
+<defs>
+<linearGradient id="gc" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#e5484d"/><stop offset="1" stop-color="#f08c00"/></linearGradient>
+<linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="290" y2="0"><stop offset="0" stop-color="#228be6"/><stop offset="1" stop-color="#74c0fc"/></linearGradient>
+<pattern id="dirt" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#8d6e4a"/><rect width="3" height="6" fill="#4e3b26"/></pattern>
+</defs>
+<rect x="70" y="38" width="220" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="2"/>
+<rect x="70" y="238" width="220" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="2"/>
+<g id="pipes"></g>
+<rect id="dc" x="70" y="38" width="220" height="44" rx="6" fill="url(#dirt)" opacity="0"/>
+<rect id="de" x="70" y="238" width="220" height="44" rx="6" fill="url(#dirt)" opacity="0"/>
+<rect id="ice" x="70" y="238" width="220" height="44" rx="6" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="3" stroke-dasharray="2 3" opacity="0"/>
+<text class="t" x="180" y="97" text-anchor="middle">CONDENSADOR</text>
+<text class="t" x="180" y="296" text-anchor="middle">EVAPORADOR</text>
+<g transform="translate(180,20)"><g id="fc" class="fan"><circle r="11" fill="var(--card)" stroke="var(--mut)"/><path d="M0 0V-9M0 0L8 5M0 0L-8 5" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/></g></g>
+<g transform="translate(180,314)"><g id="fe" class="fan"><circle r="11" fill="var(--card)" stroke="var(--mut)"/><path d="M0 0V-9M0 0L8 5M0 0L-8 5" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/></g></g>
+<circle id="cp" cx="315" cy="170" r="24" fill="var(--card)" stroke="var(--mut)" stroke-width="3"/>
+<text x="315" y="174" text-anchor="middle" font-size="10" font-weight="700" fill="var(--fg)">COMP</text>
+<path id="vs" transform="translate(315,226)" d="M-8-7L8 7V-7L-8 7Z" stroke="var(--fg)" stroke-width="1.5"/>
+<text id='tl' class='t' x='303' y='229' text-anchor='end'>torre 100%</text>
+<rect x="22" y="118" width="16" height="28" rx="3" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+<text class="t" x="44" y="135">filtro secador</text>
+<path transform="translate(30,186)" d="M-8-8L8 8V-8L-8 8Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+<text class="t" x="44" y="189">válvula de expansão</text>
+</svg>
+<div class="leg"><span><i style="background:var(--red)"></i>vapor alta pressão</span><span><i style="background:var(--org)"></i>líquido alta</span><span><i style="background:var(--blu)"></i>mistura baixa</span><span><i style="background:var(--cya)"></i>vapor baixa</span></div>
+</section>
+
+<section class='card' id='cabc'>
+<svg viewBox='0 0 360 200' role='img' aria-label='Cabine da carregadeira de rodas com operador'>
+<defs><clipPath id='cgc'><rect x='144' y='36' width='132' height='90' rx='5'/></clipPath></defs>
+<line x1='0' y1='195' x2='360' y2='195' stroke='var(--line)' stroke-width='2'/>
+<path d='M6 120L52 118L58 160H2Z' fill='#e0b000' stroke='#1a1f26' stroke-width='2'/>
+<line x1='132' y1='116' x2='40' y2='136' stroke='#1a1f26' stroke-width='12' stroke-linecap='round'/>
+<line x1='132' y1='116' x2='40' y2='136' stroke='#ffcd11' stroke-width='8' stroke-linecap='round'/>
+<rect x='70' y='138' width='282' height='30' rx='8' fill='#ffcd11' stroke='#1a1f26' stroke-width='2'/>
+<rect x='290' y='104' width='62' height='36' rx='6' fill='#ffcd11' stroke='#1a1f26' stroke-width='2'/>
+<rect x='326' y='84' width='6' height='22' fill='#4a4f57'/>
+<rect x='128' y='22' width='164' height='120' rx='10' fill='#ffcd11' stroke='#1a1f26' stroke-width='2'/>
+<rect x='120' y='14' width='180' height='12' rx='5' fill='#ffcd11' stroke='#1a1f26' stroke-width='2'/>
+<rect id='cg0' x='144' y='36' width='132' height='90' rx='5' fill='hsl(205 85% 76%)' stroke='#1a1f26' stroke-width='2'/>
+<g clip-path='url(#cgc)'><g transform='translate(206,82)'>
+<path d='M-42 50Q-38 22 0 22Q38 22 42 50Z' fill='#3b5b8c'/>
+<circle id='hf' r='21' fill='#f1c9a5' stroke='#1a1f26' stroke-width='1.5'/>
+<g id='bl' opacity='0'><circle cx='-13' cy='7' r='5' fill='#e5484d'/><circle cx='13' cy='7' r='5' fill='#e5484d'/></g>
+<circle cx='-8' cy='-3' r='2.6' fill='#1a1f26'/><circle cx='8' cy='-3' r='2.6' fill='#1a1f26'/>
+<g id='bL' transform='translate(-8,-10)'><line x1='-6' x2='6' stroke='#1a1f26' stroke-width='2.6' stroke-linecap='round'/></g>
+<g id='bR' transform='translate(8,-10)'><line x1='-6' x2='6' stroke='#1a1f26' stroke-width='2.6' stroke-linecap='round'/></g>
+<path id='mo' d='M-9 9Q0 17 9 9' fill='none' stroke='#1a1f26' stroke-width='2.6' stroke-linecap='round'/>
+<text id='ang' x='40' y='-30' font-size='20' opacity='0'>💢</text>
+<text id='snw' x='-52' y='-30' font-size='18' opacity='0'>❄️</text>
+</g></g>
+<circle cx='100' cy='170' r='25' fill='#1a1f26' stroke='#6b7684' stroke-width='2'/><circle cx='100' cy='170' r='10' fill='#9aa3ad'/>
+<circle cx='300' cy='170' r='25' fill='#1a1f26' stroke='#6b7684' stroke-width='2'/><circle cx='300' cy='170' r='10' fill='#9aa3ad'/>
+</svg>
+<p class='cabx'><b id='cabt'></b><span id='cabm'></span></p>
+<p class='cabx' id='ctl' style='color:var(--mut);font-size:13px'></p>
+</section>
+
+<section class="card">
+<div class="gs">
+<div><svg viewBox="0 0 120 72"><path d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="var(--line)" stroke-width="9"/><path d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="var(--blu)" stroke-width="3"/><line id="nl" class="needle" x1="60" y1="62" x2="60" y2="22" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="62" r="4" fill="var(--fg)"/></svg>Baixa (psi)<b id="glo"></b></div>
+<div><svg viewBox="0 0 120 72"><path d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="var(--line)" stroke-width="9"/><path d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="var(--red)" stroke-width="3"/><line id="nh" class="needle" x1="60" y1="62" x2="60" y2="22" stroke="var(--fg)" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="62" r="4" fill="var(--fg)"/></svg>Alta (psi)<b id="ghi"></b></div>
+</div>
+<div id="rd" class="rd"></div>
+</section>
+
+<section class="card"><h2>Diagnóstico</h2><div id="dx"></div></section>
+
+<section class='card'><h2>Acionamentos</h2><div class='tg' id='tg'></div><div class='sl' style='margin-top:14px'><label for='ta'>Temperatura externa <b id='tav'></b></label><input id='ta' type='range' min='15' max='50' step='1' value='35'></div><div class='sl'><label for='tt'>Temperatura alvo da cabine <b id='ttv'></b></label><input id='tt' type='range' min='18' max='30' step='1' value='24'></div><div class='sl'><label for='tf'>Velocidade do ventilador interno <b id='tfv'></b></label><input id='tf' type='range' min='1' max='4' step='1' value='4'></div><div class='sl'><label for='tv'>Abertura da válvula torre (demanda) <b id='tvv'></b></label><input id='tv' type='range' min='20' max='100' step='5' value='100'></div></section>
+
+<section class="card"><h2>Falhas</h2><div class="fg" id="fg"></div><button id='clr'>Restaurar tudo</button></section>
+
+<p class="note">Valores didáticos para R-134a, com 35 °C de ambiente externo como referência. Ajuste a tabela de falhas conforme o fluido e a literatura do treinamento.</p>
+</main>
+<script>
+// [id, rótulo, deltas {baixa, alta, superaquec., sub-resfr., descarga, ΔT, corrente}, fluxo [desc, líq1, líq2, suc], visor, texto]
+const F=[
+['suco','Torre travada aberta',[-6,-5,-4,0,-4,2,4],[1,1,1,1.1],'','Válvula de demanda travada em 100%: a abertura comandada é ignorada e não há modulação. Em clima frio ou baixa carga a baixa cai, o evaporador congela e a cabine fica gelada demais.'],
+['sucv','Torre travada fechada',[-32,-70,25,-6,15,-11,-45],[.1,.1,.1,.1],"","Válvula de demanda (torre) travada fechada: o compressor não recebe gás. Baixa em vácuo, alta cai, corrente baixa e superaquecimento alto. O compressor trabalha a seco e pode se danificar."],
+['disv','Descarga obstruída',[-8,160,-6,-6,45,-10,40],[.05,.05,.05,.05],"","Linha de descarga obstruída: o gás comprimido não sai. A alta dispara, a corrente sobe e o pressostato de alta deve desarmar. Risco de ruptura de linha e dano mecânico. Nunca dar partida assim."],
+["txvc","Válvula de expansão travada fechada",[-24,-45,27,10,8,-9,-30],[.3,.3,0,.1],"","Sem líquido para o evaporador: baixa muito baixa, superaquecimento altíssimo, líquido acumulado no condensador (sub-resfriamento alto) e quase nenhuma refrigeração."],
+["txvo","Válvula de expansão travada aberta",[20,-25,-8,-4,-22,-5,8],[1,1,1.3,1.2],"","Excesso de líquido no evaporador: baixa alta, superaquecimento próximo de zero e risco de retorno de líquido (golpe de líquido) ao compressor."],
+["comp","Compressor ruim (baixa compressão)",[25,-70,6,-4,15,-8,-35],[.5,.5,.5,.5],"","Vazamento interno (válvulas ou anéis): a baixa sobe, a alta cai, as pressões tendem a se igualar, a corrente é baixa e há pouco ΔT no ar."],
+["cond","Condensador obstruído (ar)",[6,70,-1,8,22,-4,18],[.8,.8,.8,.8],"","Pouco ar no condensador: a alta sobe, a temperatura de descarga sobe, a corrente aumenta e a capacidade cai. Causas: sujeira, aletas amassadas, ar recirculando."],
+["evap","Evaporador obstruído (ar)",[-12,-18,-8,0,-8,4,-8],[.8,.8,.8,.8],"","Pouco ar no evaporador: a serpentina esfria demais e forma gelo, a baixa cai, o superaquecimento tende a zero e há risco de retorno de líquido. Causas: filtro sujo, serpentina entupida."],
+["lowc","Falta de refrigerante",[-14,-45,16,-6,6,-6,-25],[.7,.7,.6,.6],"Bolhas","Vazamento de gás: baixa e alta abaixo do normal, superaquecimento alto, sub-resfriamento zerado e bolhas no visor de líquido."],
+["over","Excesso de refrigerante",[8,55,-6,14,5,-1,15],[1,1,1,1],"Cheio","Sobrecarga de gás: alta elevada, sub-resfriamento alto, superaquecimento baixo e corrente acima do normal."],
+["nc","Ar / incondensáveis no sistema",[3,45,0,2,14,-1,10],[1,1,1,1],"","Ar ou nitrogênio preso no circuito: a alta fica acima do esperado para a temperatura ambiente, descarga quente e corrente elevada. Falta vácuo na instalação."],
+["filt","Filtro secador obstruído",[-14,-25,16,6,4,-5,-15],[.7,.5,.3,.3],"Bolhas leves","Restrição na linha de líquido: o filtro fica frio ou gela na saída, a baixa cai, o superaquecimento sobe e o visor mostra bolhas."]
+];
+const EX={txvc:'txvo',txvo:'txvc',lowc:'over',over:'lowc',suco:'sucv',sucv:'suco'};
+const s={comp:true,fe:true,fc:true,auto:true,cl:true,sp:24,spd:4,spf:1,ta:35,o:100,f:{}};
+const run=()=>s.comp&&(!s.auto||s.cl);
+const SPF=[.35,.55,.8,1];
+const $=id=>document.getElementById(id);
+const coil=(a,b,y)=>{let p=`M${a},${y}`;const w=(b-a)/8;for(let i=0;i<8;i++)p+=` q${w/2},${i%2?14:-14} ${w},0`;return p};
+const SEG=[["dis","M315,148V60H290",0,"var(--red)"],["cond",coil(290,70,60),0,"url(#gc)"],["liq1","M70,60H30V180",1,"var(--org)"],["liq2","M30,192V260H70",2,"var(--blu)"],["evap",coil(70,290,260),2,"url(#ge)"],["suc","M290,260H315V196",3,"var(--cya)"]];
+$("pipes").innerHTML=SEG.map(g=>`<path class="pipe base" d="${g[1]}" stroke="${g[3]}"/><path id="p-${g[0]}" class="pipe flow" d="${g[1]}" stroke="${g[3]}"/>`).join("");
+const fmt=(v,u)=>v==null?'—':Math.round(v)+(u||'');
+const SAT=[[15,56],[20,68],[25,82],[30,97],[35,114],[40,133],[45,153],[50,176]];
+const sat=T=>{for(let i=1;i<8;i++)if(T<=SAT[i][0]){const a=SAT[i-1],b=SAT[i];return a[1]+(b[1]-a[1])*(T-a[0])/(b[0]-a[0])}return 176};
+const lv=(x,a,b,c,d)=>x==null?"":x>=a&&x<=b?"":x>=c&&x<=d?"warn":"bad";
+function calc(){
+  const v={lo:30,hi:180,sh:8,sc:6,td:80,dt:12,am:100},K=["lo","hi","sh","sc","td","dt","am"],fl=[1,1,1,1];let sight="Limpo";
+  const add=(d,f,si)=>{K.forEach((k,i)=>v[k]+=d[i]);f&&f.forEach((m,i)=>fl[i]*=m);if(si)sight=si};
+  if(run()){
+    const d=s.ta-35;add([d*(d>0?.5:.3),4.2*d,0,0,d,-.1*d,.6*d]);
+    if(!s.fe)add([-16,-30,-8,0,-8,0,-10]);else{const q=1-s.spf;add([-12*q,-18*q,-8*q,0,-8*q,4*q,-8*q])}
+    if(!s.fc)add([10,110,0,14,30,-5,25],[.7,.7,.7,.7]);
+    F.forEach(x=>s.f[x[0]]&&add(x[2],x[3],x[4]));
+    const op=s.f.suco?1:s.o/100,k=1-op,m=.3+.7*op;v.ev=v.lo+6*k;add([-18*k,-35*k,14*k,0,5*k,-5*k,-30*k],[m,m,m,m]);
+    const c=(k,a,b)=>v[k]=Math.max(a,Math.min(b,v[k]));
+    c("lo",0,150);c("hi",50,400);c("sh",0,50);c("sc",0,30);c("td",35,150);c("dt",0,20);c("am",20,160);
+    const af=s.fe?s.spf*(s.f.evap?.5:1):0;
+    v.cap=Math.max(0,Math.min(100,100*v.dt/12*af));
+    if(!s.fe)v.dt=null;
+    v.sight=sight;v.fl=fl;
+  }else{
+    Object.assign(v,{lo:sat(s.ta),hi:sat(s.ta),sh:null,sc:null,td:null,dt:null,am:0,cap:0,sight:"—",fl:[0,0,0,0]});
+  }
+  return v;
+}
+function render(){
+  const v=calc(),on=run(),nf=Object.values(s.f).filter(Boolean).length;
+  // fluxo
+  SEG.forEach(g=>{const p=$("p-"+g[0]),f=v.fl[g[2]];p.style.display=f<.03?"none":"";if(f>=.03)p.style.animationDuration=Math.min(3,1/f)+"s"});
+  $("fc").classList.toggle("on",s.fc);$("fe").classList.toggle("on",s.fe);
+  $("cp").classList.toggle("run",on);$("cp").setAttribute("fill",on?"color-mix(in srgb,var(--ok) 35%,var(--card))":"var(--card)");
+  const op=s.f.sucv?0:s.f.suco?100:s.o;$('vs').setAttribute('fill',op<=30?'#e5484d':op<100?'#f08c00':'#2f9e44');$('tl').textContent='torre '+op+'%'+((s.f.sucv||s.f.suco)?' (travada)':'');target=Math.max(18,s.ta+8-(21+.4*(s.ta-35))*v.cap/100);$('tav').textContent=s.ta+' °C';$('tvv').textContent=s.o+'%';V=v;$('ttv').textContent=s.sp+' °C';$('tfv').textContent=s.spd;$('tv').value=s.o;$('tf').value=s.spd;$('tv').disabled=$('tf').disabled=s.auto;$('tt').disabled=!s.auto;$('ctl').textContent=s.auto?('Automático: alvo '+s.sp+' °C · torre '+s.o+'% · ventilador '+s.spd+' · embreagem '+(s.comp&&s.cl?'acoplada':'desacoplada')):('Manual: torre '+s.o+'% · ventilador '+s.spd);
+  $("dc").style.opacity=s.f.cond?.85:0;$("de").style.opacity=s.f.evap?.85:0;
+  const frost=on&&s.fe&&v.ev<=22;$("ice").style.opacity=frost?1:0;
+  // manômetros
+  $("nl").style.transform=`rotate(${-90+180*Math.min(v.lo/150,1)}deg)`;
+  $("nh").style.transform=`rotate(${-90+180*Math.min(v.hi/400,1)}deg)`;
+  const lt=on&&v.lo<=1?"0 (vácuo)":fmt(v.lo);
+  $("glo").textContent=lt;$("ghi").textContent=fmt(v.hi);
+  $("mlo").textContent=lt+" psi";$("mhi").textContent=fmt(v.hi)+" psi";$("mcap").textContent=fmt(v.cap,"%");
+  // leituras
+  const R=[["Superaquecimento",fmt(v.sh," K"),lv(v.sh,5,12,2,18)],["Sub-resfriamento",fmt(v.sc," K"),lv(v.sc,4,10,2,14)],["Temp. descarga",fmt(v.td," °C"),lv(v.td,70,95,60,105)],["ΔT do ar",fmt(v.dt," °C"),lv(v.dt,10,14,7,17)],["Corrente comp.",on?fmt(v.am,"%"):"0%",on?lv(v.am,90,110,75,125):""],["Capacidade",fmt(v.cap,"%"),on?lv(v.cap,85,101,60,101):""],["Visor de líquido",v.sight,v.sight==="Limpo"||v.sight==="—"?"":"warn"]];
+  $("rd").innerHTML=R.map(r=>`<div class="${r[2]}">${r[0]}<b>${r[1]}</b></div>`).join("");
+  // diagnóstico
+  const W=[];
+  if(!on)W.push(["",(s.comp?'Embreagem desacoplada pelo termostato automático. ':'Compressor desligado. ')+'As pressões se igualam em cerca de '+fmt(v.hi)+' psi (saturação a '+s.ta+' °C) e não há circulação de fluido.']);
+  else{
+    if(v.hi>=290)W.push(["w","Pressostato de alta atuaria (acima de 290 psi) e o compressor desligaria."]);
+    if(v.lo<=10)W.push(["w","Pressostato de baixa atuaria (abaixo de 10 psi) e o compressor desligaria."]);
+    if(frost)W.push(["w","Gelo se formando no evaporador: baixa pressão com temperatura de serpentina abaixo de 0 °C."]);
+    if(v.sh<=1)W.push(["w","Risco de golpe de líquido: o gás chega ao compressor sem superaquecimento."]);
+    if(!s.fe)W.push(["","Ventilador do evaporador desligado: sem troca de calor com o ar da cabine. A baixa cai, o evaporador pode congelar e a capacidade é zero."]);
+    if(!s.fc)W.push(["","Ventilador do condensador desligado: o calor não é rejeitado. A alta dispara, a descarga esquenta e o pressostato de alta pode desarmar."]);
+    F.forEach(x=>s.f[x[0]]&&W.push(['','<b>'+x[1]+'.</b> '+x[5]]));
+    if(s.auto&&s.o>=100&&s.spd>=4&&cab>s.sp+1.5)W.push(['w','Controle automático no máximo (torre 100%, ventilador 4) e a cabine está '+(cab-s.sp).toFixed(0)+' °C acima do alvo: capacidade insuficiente (ambiente muito quente ou falha no circuito).']);
+    if(s.ta>=42)W.push(['','Ambiente quente ('+s.ta+' °C): a alta sobe cerca de 4 psi por °C, a corrente aumenta e a capacidade cai.']);
+    if(s.ta<=22)W.push(['','Ambiente frio ('+s.ta+' °C): alta e baixa menores e menos carga térmica; sem modulação de demanda o evaporador pode congelar.']);
+    if(s.o<100&&!s.f.sucv)W.push(['',s.f.suco?'O comando de '+s.o+'% da torre é ignorado: a válvula está travada aberta.':'Torre com '+s.o+'% de abertura: menos fluxo ao compressor. A baixa, a alta e a corrente caem e a capacidade é reduzida (controle de demanda).']);
+    if(!W.length)W.push(["","Operação normal: baixa e alta nas faixas esperadas, superaquecimento e sub-resfriamento corretos. Acione uma falha para comparar as leituras."]);
+  }
+  $("dx").innerHTML=W.map(w=>`<p class="${w[0]}">${w[1]}</p>`).join("");
+  // status
+  const bad=on&&(v.hi>=290||v.lo<=10||v.sh<=1),warn=on&&(nf>0||!s.fe||!s.fc);
+  const st=$("st");st.className="chip"+(!on?" off":bad?" bad":warn?" warn":"");
+  st.textContent=!on?"Parado":bad?"Falha crítica":warn?"Atenção":"Normal";
+  // botões
+  document.querySelectorAll("#tg button").forEach(b=>{const o=s[b.dataset.k];b.setAttribute("aria-pressed",o);b.lastChild.textContent=o?"Ligado":"Desligado"});
+  document.querySelectorAll("#fg button").forEach(b=>b.setAttribute("aria-pressed",!!s.f[b.dataset.k]));
+}
+$("tg").innerHTML=[['auto','Modo automático (termostato)'],['comp','Compressor'],['fe','Ventilador do evaporador (interno)'],['fc','Ventilador do condensador (externo)']].map(t=>`<button data-k="${t[0]}" aria-pressed="true">${t[1]}<span></span></button>`).join("");
+$("fg").innerHTML=F.map(x=>`<button data-k="${x[0]}" aria-pressed="false">${x[1]}</button>`).join("");
+$('tg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;s[k]=!s[k];if(k=='auto'){if(s.auto){s.cl=true;hold=0;I=Math.max(-.5,Math.min(.5,(s.o-20)/80-.5))}else s.spf=SPF[s.spd-1]}render()};
+$("fg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;s.f[k]=!s.f[k];if(s.f[k]&&EX[k])s.f[EX[k]]=false;render()};
+$('clr').onclick=()=>{s.f={};s.comp=s.fe=s.fc=true;s.ta=35;s.o=100;s.auto=true;s.cl=true;s.sp=24;s.spd=4;s.spf=1;I=.5;hold=0;$('ta').value=35;$('tv').value=100;$('tt').value=24;$('tf').value=4;render()};
+let cab=22,target=22;
+function paint(){const q=(x,a,b)=>Math.max(a,Math.min(b,x)),m=q((cab-22)/14,0,1),h=205-197*m;
+$('cg0').setAttribute('fill',`hsl(${h} 85% ${76-10*m}%)`);
+$('cabc').style.background=`color-mix(in srgb,hsl(${h} 85% 55%) 20%,var(--card))`;
+$('hf').setAttribute('fill',`hsl(${28-23*m} ${70+10*m}% ${80-18*m}%)`);
+$('bl').setAttribute('opacity',m*.5);
+$('mo').setAttribute('d',`M-9 9Q0 ${17-16*m} 9 9`);
+$('bL').setAttribute('transform',`translate(-8,-10) rotate(${-10+40*m})`);
+$('bR').setAttribute('transform',`translate(8,-10) rotate(${10-40*m})`);
+$('ang').setAttribute('opacity',q((m-.65)/.3,0,1));
+$('snw').setAttribute('opacity',q((22-cab)/4,0,1));
+$('cabt').textContent=Math.round(cab)+' °C';$('mcab').textContent=Math.round(cab)+' °C';
+$('cabm').textContent=' · '+(cab<=24?'Operador satisfeito':cab<=28?'Operador incomodado':cab<=33?'Operador irritado':'Operador furioso');}
+setInterval(()=>{if(Math.abs(cab-target)>.05){cab+=(target-cab)*.06;paint()}},100);
+let I=.5,hold=0,V=null;
+function ctl(){if(!s.auto)return;const q=(x,a,b)=>Math.max(a,Math.min(b,x)),e=cab-s.sp;
+if(s.comp&&s.cl)I=q(I+.01*e,-.5,.5);
+const u=q(.5+.06*e+I,0,1);s.o=Math.round(20+80*u);s.spf=.35+.65*u;s.spd=Math.round(1+3*u);
+if(hold>0)hold--;
+if(s.cl){if(cab<s.sp-2.5||(V&&V.ev<=21&&s.fe)){hold=V&&V.ev<=21?40:24;s.cl=false}}
+else if(hold==0&&cab>s.sp+1.5)s.cl=true;
+render();}
+setInterval(ctl,250);
+$('tt').oninput=e=>{s.sp=+e.target.value;render()};
+$('tf').oninput=e=>{s.spd=+e.target.value;s.spf=SPF[s.spd-1];render()};
+$('ta').oninput=e=>{s.ta=+e.target.value;render()};
+$('tv').oninput=e=>{s.o=+e.target.value;render()};
+render();paint();
+</script>
+</body>
+</html>
